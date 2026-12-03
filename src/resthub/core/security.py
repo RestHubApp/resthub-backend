@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from pwdlib import PasswordHash
-from pwdlib.exceptions import UnknownHashError
+from pwdlib.exceptions import HashVerificationError, UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
 from pwdlib.hashers.bcrypt import BcryptHasher
 
@@ -90,11 +90,12 @@ class Argon2PasswordHasher:
         """Si la contraseña es la del hash y, si conviene, el hash nuevo que lo reemplaza.
 
         El segundo valor es `None` cuando el hash ya es de Argon2id con el costo vigente. Un
-        hash que no se reconoce o que bcrypt rechaza (más de 72 bytes) es «no coincide».
+        hash que no se reconoce o que bcrypt rechaza (más de 72 bytes) es «no coincide»: desde
+        pwdlib 0.4 ese rechazo llega como `HashVerificationError` y no como `ValueError`.
         """
         try:
             return self._hasher.verify_and_update(plain_password, password_hash)
-        except (UnknownHashError, ValueError):
+        except (HashVerificationError, UnknownHashError, ValueError):
             return False, None
 
     def dummy_hash(self) -> str:
