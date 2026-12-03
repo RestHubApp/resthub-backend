@@ -94,6 +94,9 @@ packages = ["src/resthub"]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+# Cada prueba con su propio bucle de eventos, como sus fixtures. pytest-asyncio 1.4.1 avisa
+# si no se fija (y con `filterwarnings = ["error"]` el aviso tumba la suite).
+asyncio_default_fixture_loop_scope = "function"
 # Un aviso es un fallo. Es la forma barata de enterarse de una deprecación
 # cuando todavía queda una versión de margen para atenderla.
 filterwarnings = ["error"]
