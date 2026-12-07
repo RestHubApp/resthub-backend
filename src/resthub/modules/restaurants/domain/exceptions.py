@@ -66,7 +66,7 @@ class RestaurantSlugNotFoundError(RestaurantsError):
     qué locales existen pero están apagados.
     """
 
-    code = ErrorCode.RESTAURANT_NOT_FOUND
+    code = ErrorCode.RESTAURANT_SLUG_NOT_FOUND
 
     def __init__(self) -> None:
         super().__init__("No existe un restaurante con esa dirección.")

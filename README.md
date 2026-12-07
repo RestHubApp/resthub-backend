@@ -1888,7 +1888,7 @@ es el `slug` de `restaurants`), la administración del sistema por
 llama al API por el mismo origen (`/api/...`).
 
 - `GET /api/v1/public/restaurants/{slug}`, sin sesión y con el límite de peticiones
-  de siempre: `{"name", "slug"}` o 404 `restaurant_not_found`. El `slug` se compara en
+  de siempre: `{"name", "slug"}` o 404 `restaurant_slug_not_found`. El `slug` se compara en
   minúsculas; uno de forma inválida (`^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$`) responde
   404 sin consultar la base. Un local inexistente, desactivado o de muestra responde
   igual.

@@ -418,6 +418,9 @@ class ErrorCode(StrEnum):
     # Ejemplo: «No existe el restaurante ….»
     RESTAURANT_NOT_FOUND = "restaurant_not_found"
 
+    # Ejemplo: «No existe un restaurante con esa dirección.» (subdominio de un local)
+    RESTAURANT_SLUG_NOT_FOUND = "restaurant_slug_not_found"
+
     # Ejemplo: «El rol … tiene personal asignado; cámbialo de rol antes.»
     ROLE_IN_USE = "role_in_use"
 

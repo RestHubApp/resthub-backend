@@ -74,7 +74,7 @@ async def test_public_restaurant_unknown_slug_responds_404_with_the_api_error(
     response = await client.get(_public("no-existe"))
 
     assert response.status_code == 404
-    assert response.json()["code"] == "restaurant_not_found"
+    assert response.json()["code"] == "restaurant_slug_not_found"
 
 
 async def test_public_restaurant_inactive_responds_404(
@@ -84,7 +84,7 @@ async def test_public_restaurant_inactive_responds_404(
 
     response = await client.get(_public("local-a"))
 
-    assert (response.status_code, response.json()["code"]) == (404, "restaurant_not_found")
+    assert (response.status_code, response.json()["code"]) == (404, "restaurant_slug_not_found")
 
 
 async def test_public_restaurant_sandbox_responds_404(
@@ -94,7 +94,7 @@ async def test_public_restaurant_sandbox_responds_404(
 
     response = await client.get(_public("local-a"))
 
-    assert (response.status_code, response.json()["code"]) == (404, "restaurant_not_found")
+    assert (response.status_code, response.json()["code"]) == (404, "restaurant_slug_not_found")
 
 
 @pytest.mark.parametrize(
@@ -109,7 +109,7 @@ async def test_public_restaurant_malformed_slug_responds_404_without_querying(
 
     response = await client.get(_public(slug))
 
-    assert (response.status_code, response.json()["code"]) == (404, "restaurant_not_found")
+    assert (response.status_code, response.json()["code"]) == (404, "restaurant_slug_not_found")
 
 
 # --- POST /auth/login con restaurant_slug ------------------------------------
