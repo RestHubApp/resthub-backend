@@ -59,6 +59,19 @@ class RestaurantNotFoundError(RestaurantsError):
         self.restaurant_id = restaurant_id
 
 
+class RestaurantSlugNotFoundError(RestaurantsError):
+    """No hay un local público con ese identificador (no existe, está desactivado o es de muestra).
+
+    Las tres razones responden igual: distinguirlas le diría a un desconocido
+    qué locales existen pero están apagados.
+    """
+
+    code = ErrorCode.RESTAURANT_NOT_FOUND
+
+    def __init__(self) -> None:
+        super().__init__("No existe un restaurante con esa dirección.")
+
+
 class SlugAlreadyTakenError(RestaurantsError):
     code = ErrorCode.SLUG_ALREADY_TAKEN
 
@@ -68,13 +81,14 @@ class SlugAlreadyTakenError(RestaurantsError):
 
 
 class ReservedSlugError(RestaurantsError):
-    """Los identificadores que empiezan con `muestra` son del local de muestra."""
+    """`muestra…` es del local de muestra; `app`, `admin`, `api` y `www` son hosts del sistema."""
 
     code = ErrorCode.RESERVED_SLUG
 
     def __init__(self, slug: str) -> None:
         super().__init__(
-            f"El identificador {slug!r} está reservado para el local de muestra. Elige otro."
+            f"El identificador {slug!r} está reservado (local de muestra o dirección del sistema). "
+            "Elige otro."
         )
         self.slug = slug
 

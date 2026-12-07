@@ -38,6 +38,11 @@ _SLUG_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # Los del local de muestra. Un restaurante real no los toma: si pudiera,
 # bloquearía la creación del local de muestra o su reinicio.
 SANDBOX_SLUG_PREFIX = "muestra"
+# Los subdominios que ya tienen dueño: la entrada general, la administración del
+# sistema, el API y el sitio. Un local con uno de ellos chocaría con esos hosts.
+RESERVED_HOST_SLUGS = frozenset({"app", "admin", "api", "www"})
+# Lo que cabe en una etiqueta de nombre de dominio (60 como máximo, sin guion en los extremos).
+_PUBLIC_SLUG_PATTERN = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?")
 # Lo que un mesero puede descontar sin el encargado, si nadie lo cambió.
 DEFAULT_WAITER_DISCOUNT_PERCENT = Decimal("10.00")
 # Desde qué monto (en soles, a costo vigente) una merma espera al encargado.
@@ -134,7 +139,12 @@ def validate_slug(raw: str) -> str:
 
 
 def is_reserved_slug(slug: str) -> bool:
-    return slug.startswith(SANDBOX_SLUG_PREFIX)
+    return slug.startswith(SANDBOX_SLUG_PREFIX) or slug in RESERVED_HOST_SLUGS
+
+
+def is_public_slug(raw: str) -> bool:
+    """¿La forma sirve como subdominio de un local? Se decide antes de tocar la base."""
+    return _PUBLIC_SLUG_PATTERN.fullmatch(raw) is not None
 
 
 def validate_idle_lock_minutes(minutes: int) -> int:

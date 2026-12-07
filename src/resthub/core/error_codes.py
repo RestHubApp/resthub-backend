@@ -408,7 +408,8 @@ class ErrorCode(StrEnum):
     # También cuando es de otro restaurante.
     RESERVATION_NOT_FOUND = "reservation_not_found"
 
-    # Los identificadores que empiezan con `muestra` son del local de muestra.
+    # Los identificadores que empiezan con `muestra` son del local de muestra, y `app`,
+    # `admin`, `api` y `www` son direcciones del sistema.
     RESERVED_SLUG = "reserved_slug"
 
     # Ejemplo: «El restaurante … ya tiene personal registrado.»

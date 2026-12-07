@@ -20,6 +20,14 @@ from resthub.modules.restaurants.domain.entities import (
     Restaurant,
 )
 
+
+class PublicRestaurantResponse(BaseModel):
+    """Lo único que un desconocido puede saber de un local: cómo se llama y su dirección."""
+
+    name: str
+    slug: str
+
+
 HOUR_MINUTE_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
 
 

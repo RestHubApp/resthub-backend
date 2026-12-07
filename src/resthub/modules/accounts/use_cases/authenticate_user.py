@@ -24,6 +24,9 @@ from resthub.modules.accounts.use_cases.read_session import CurrentSession, buil
 class AuthenticateUserCommand:
     email: str
     password: str
+    # El local por cuyo subdominio entra; `None`, sin restricción. Un correo de otro
+    # local responde como una credencial inválida.
+    restaurant_slug: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +81,14 @@ class AuthenticateUser:
             raise AccountsError(message)
 
         session = await build_session(user, self._restaurants)
+        # Se comprueba antes que el estado del local y que la verificación en dos
+        # pasos: una contraseña correcta en el local equivocado no debe distinguirse
+        # de una equivocada.
+        if (
+            command.restaurant_slug is not None
+            and session.restaurant.slug != command.restaurant_slug.strip().lower()
+        ):
+            raise InvalidCredentialsError
         # Se comprueba después de la contraseña: decirlo antes le confirmaría a
         # cualquiera que ese correo existe.
         if not session.restaurant.is_active:

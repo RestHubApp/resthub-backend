@@ -1850,7 +1850,7 @@ docker run --rm -p 8000:8000 --env-file .env resthub-api
 | `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` | Opcionales. Sin ellas no se ofrece enviar comprobantes por correo. |
 | `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID` | Opcionales. Sin ellas no hay respaldo en Drive. |
 | `FACTILIZA_TOKEN`      | Opcional. Token de Factiliza para buscar RUC/DNI; sin él no se ofrece el botón. |
-| `CORS_ALLOWED_ORIGIN_REGEX` | Solo en `develop`: el patrón de los previews de Vercel (abajo).  |
+| `CORS_ALLOWED_ORIGIN_REGEX` | En `develop`: el patrón de los previews de Vercel (abajo). En producción: `^https://[a-z0-9-]+\.resthubapp\.com$` (subdominios por local, ver «Direcciones por local»). |
 
 ### Entorno `develop` y previews
 
@@ -1879,6 +1879,27 @@ a un hash tampoco lo evita. Prefiere el sufijo propio de los previews de Vercel
 dominio) o, sin patrón, la lista de los alias de rama que existen.
 `CORS_ALLOWED_ORIGINS` no admite `*`: con credenciales reflejaría cualquier origen, y
 la aplicación se niega a arrancar.
+
+### Direcciones por local (subdominios)
+
+Cada local entra por su subdominio (`elsaborcito.resthubapp.com`, donde `elsaborcito`
+es el `slug` de `restaurants`), la administración del sistema por
+`admin.resthubapp.com` y la entrada general por `app.resthubapp.com`. El frontend
+llama al API por el mismo origen (`/api/...`).
+
+- `GET /api/v1/public/restaurants/{slug}`, sin sesión y con el límite de peticiones
+  de siempre: `{"name", "slug"}` o 404 `restaurant_not_found`. El `slug` se compara en
+  minúsculas; uno de forma inválida (`^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$`) responde
+  404 sin consultar la base. Un local inexistente, desactivado o de muestra responde
+  igual.
+- `POST /auth/login` acepta `restaurant_slug` (opcional, 60 caracteres). Con él solo
+  entra el personal de ese local: una credencial válida de otro local, o la de la
+  administración del sistema, responde el mismo 401 que una contraseña equivocada y
+  cuenta como intento fallido. Sin él, el acceso es el de siempre.
+- Se rechazan como `slug` de un local `app`, `admin`, `api` y `www` (chocarían con los
+  hosts), además de los que empiezan con `muestra`.
+- En producción el CORS acepta cualquier subdominio con
+  `CORS_ALLOWED_ORIGIN_REGEX=^https://[a-z0-9-]+\.resthubapp\.com$`.
 
 ### Primera cuenta de plataforma y primer restaurante
 
