@@ -50,6 +50,10 @@ class LoginRequest(BaseModel):
     # cuenta tiene la verificación en dos pasos (RFS-22). Sin él responde 401
     # `two_factor_required` y la interfaz lo pide.
     otp_code: str | None = Field(default=None, max_length=64)
+    # El local por cuyo subdominio entra (`<slug>.resthubapp.com`). Con él, solo vale
+    # el personal de ese local y no se prueba la administración del sistema; sin él,
+    # el acceso es el de siempre.
+    restaurant_slug: str | None = Field(default=None, max_length=60)
 
 
 class PreviewExchangeRequest(BaseModel):

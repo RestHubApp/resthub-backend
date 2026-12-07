@@ -8,6 +8,7 @@ sus routers y conecta los puertos que un módulo declara con lo que otro ofrece
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated
@@ -22,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from resthub.core.background import get_background_jobs
 from resthub.core.body_limit import BodySizeLimitMiddleware
 from resthub.core.clock import SystemClock
+from resthub.core.compression import CompressionMiddleware
 from resthub.core.config import Settings, get_settings
 from resthub.core.database import engine, get_session_factory, warn_if_transport_unprotected
 from resthub.core.database_errors import install_database_error_handlers
@@ -37,6 +39,7 @@ from resthub.core.security_headers import SecurityHeadersMiddleware
 from resthub.core.session_cookie import CSRF_HEADER
 from resthub.core.telemetry import get_telemetry
 from resthub.core.tracing import Tracing, install_tracing
+from resthub.core.unhandled_errors import UnhandledErrorMiddleware
 from resthub.modules.accounts.adapters.api.activity_router import router as activity_router
 from resthub.modules.accounts.adapters.api.auth_router import router as auth_router
 from resthub.modules.accounts.adapters.api.dependencies import get_platform_sign_in
@@ -88,6 +91,7 @@ from resthub.modules.platform.adapters.persistence.sqlalchemy_telemetry_sink imp
 )
 from resthub.modules.platform.adapters.security_alert_loop import SecurityAlertLoop
 from resthub.modules.reservations.adapters.api.router import router as reservations_router
+from resthub.modules.restaurants.adapters.api.public_router import router as public_router
 from resthub.modules.restaurants.adapters.api.router import router as restaurant_router
 from resthub.wiring.customer_records import get_customer_linked_records
 from resthub.wiring.data_retention import DataRetentionLoop
@@ -105,15 +109,26 @@ API_PREFIX = "/api/v1"
 # Rutas que no se guardan en la telemetría, ni ellas ni sus eventos: el sondeo
 # de vida (cada pocos segundos), la conexión de avisos (abierta por horas) y el
 # propio panel (mirarlo no tiene que llenarlo).
-# Rutas sin el plazo común: esperan a un tercero a propósito (la IA decidiendo,
-# el proveedor de comprobantes; el frontend les da 60 s) o viven abiertas (el
-# canal de avisos).
+# Rutas sin el plazo común: esperan a un tercero a propósito (la IA decidiendo;
+# Lycet/SUNAT al emitir, reenviar o anular con nota de crédito, al armar el PDF
+# para el correo o la descarga y al registrar el certificado; el frontend les da
+# 60 s) o viven abiertas (el canal de avisos).
 DEADLINE_EXEMPT_PATHS = (
     rf"{API_PREFIX}/events",
     rf"{API_PREFIX}/insights/waste/classify",
     rf"{API_PREFIX}/insights/restock/refresh",
     rf"{API_PREFIX}/insights/order-notes/classify",
-    rf"{API_PREFIX}/billing/invoices(/\d+/resend)?",
+    rf"{API_PREFIX}/billing/invoices(/\d+/(resend|void|email|pdf|xml|cdr))?",
+    # Anular envía la nota de crédito: cortarla a medias desharía una nota que SUNAT
+    # quizá ya aceptó, y su número se volvería a usar.
+    rf"{API_PREFIX}/billing/credit-notes/\d+/(resend|pdf|xml|cdr)",
+    rf"{API_PREFIX}/billing/settings/certificate",
+)
+# Rutas cuyas respuestas no se comprimen: el acceso entrega el `csrf_token` (BREACH, ver
+# `core/compression.py`).
+UNCOMPRESSED_PATHS = (
+    f"{API_PREFIX}/auth",
+    f"{API_PREFIX}/platform/auth",
 )
 UNTRACKED_PATHS = (
     f"{API_PREFIX}/health",
@@ -136,6 +151,58 @@ def _health_probe_done(task: asyncio.Task[None]) -> None:
     if not task.cancelled():
         with suppress(Exception):
             task.exception()
+
+
+# Cuánto vale la última respuesta de la base para los sondeos que llegan juntos.
+HEALTH_RESULT_TTL_SECONDS = 1.0
+
+
+class DatabaseProbe:
+    """Mira la base para el sondeo de vida con una sola conexión a la vez.
+
+    El sondeo no lleva sesión ni límite de tasa (lo piden la plataforma y el
+    armazón sin parar), pero toma una conexión del mismo pool que las
+    peticiones. Una ráfaga de sondeos ocupaba las 15 y los cobros esperaban
+    hasta el plazo. Los sondeos que llegan juntos esperan al que ya está
+    mirando y usan su resultado durante `HEALTH_RESULT_TTL_SECONDS`.
+    """
+
+    def __init__(self) -> None:
+        self._lock = asyncio.Lock()
+        self._checked_at: float | None = None
+        self._available = False
+
+    def _fresh(self) -> bool:
+        return (
+            self._checked_at is not None
+            and time.monotonic() - self._checked_at < HEALTH_RESULT_TTL_SECONDS
+        )
+
+    async def available(self, factory: async_sessionmaker[AsyncSession]) -> bool:
+        if self._fresh():
+            return self._available
+        async with self._lock:
+            if not self._fresh():
+                self._available = await _probe_database(factory)
+                self._checked_at = time.monotonic()
+            return self._available
+
+
+async def _probe_database(factory: async_sessionmaker[AsyncSession]) -> bool:
+    task = asyncio.create_task(_check_database(factory))
+    try:
+        await asyncio.wait_for(asyncio.shield(task), timeout=HEALTH_DATABASE_TIMEOUT_SECONDS)
+    except (TimeoutError, OSError, SQLAlchemyError):
+        return False
+    finally:
+        if not task.done():
+            # El pool puede tardar varios segundos en deshacer una consulta
+            # cancelada; no se espera ese cierre antes de responder al monitor.
+            task.cancel()
+            _health_probes.add(task)
+            task.add_done_callback(_health_probes.discard)
+            task.add_done_callback(_health_probe_done)
+    return True
 
 
 settings = get_settings()
@@ -201,7 +268,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def _install_middlewares(app: FastAPI) -> None:
     """Registra los middlewares; el orden importa (el último agregado queda por fuera)."""
-    # Primero, para quedar por dentro de CORS: el 503 del plazo también lleva
+    # El más interno: el 500 de un error del programa sale en JSON con su
+    # `code` y pasa por CORS, el registro y las cabeceras de seguridad.
+    app.add_middleware(UnhandledErrorMiddleware)
+    # Por dentro de CORS: el 503 del plazo también lleva
     # sus cabeceras y el navegador deja leerlo.
     app.add_middleware(
         RequestDeadlineMiddleware,
@@ -238,6 +308,9 @@ def _install_middlewares(app: FastAPI) -> None:
         # origen y el frontend no podría anotar el identificador de un error.
         expose_headers=[REQUEST_ID_HEADER],
     )
+    # Por fuera de CORS y por dentro de las cabeceras de seguridad y del registro: comprime el
+    # cuerpo ya terminado, y el registro anota el estado sin leer el cuerpo.
+    app.add_middleware(CompressionMiddleware, excluded_prefixes=UNCOMPRESSED_PATHS)
     # Una base caída responde 503 en JSON, no un 500 genérico.
     install_database_error_handlers(app)
     # Cada error lleva su `code`; el 422 de validación conserva su lista.
@@ -301,6 +374,7 @@ def create_app() -> FastAPI:
     )
 
     _install_middlewares(app)
+    database_probe = DatabaseProbe()
 
     @app.get(
         f"{API_PREFIX}/health",
@@ -314,21 +388,9 @@ def create_app() -> FastAPI:
     ) -> HealthResponse:
         # Sin mirar la base, el sondeo decía «ok» con PostgreSQL caído y todos
         # los pedidos fallando (experimento de caos 01).
-        task = asyncio.create_task(_check_database(factory))
-        try:
-            await asyncio.wait_for(asyncio.shield(task), timeout=HEALTH_DATABASE_TIMEOUT_SECONDS)
-            database = "ok"
-        except (TimeoutError, OSError, SQLAlchemyError):
-            database = "unavailable"
+        database = "ok" if await database_probe.available(factory) else "unavailable"
+        if database != "ok":
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        finally:
-            if not task.done():
-                # El pool puede tardar varios segundos en deshacer una consulta
-                # cancelada; no se espera ese cierre antes de responder al monitor.
-                task.cancel()
-                _health_probes.add(task)
-                task.add_done_callback(_health_probes.discard)
-                task.add_done_callback(_health_probe_done)
         return HealthResponse(
             status="ok" if database == "ok" else "degraded",
             service=settings.app_name,
@@ -339,6 +401,7 @@ def create_app() -> FastAPI:
     app.include_router(events_router, prefix=f"{API_PREFIX}/events", tags=["system"])
     app.include_router(auth_router, prefix=f"{API_PREFIX}/auth", tags=["auth"])
     app.include_router(restaurant_router, prefix=f"{API_PREFIX}/restaurant", tags=["restaurant"])
+    app.include_router(public_router, prefix=f"{API_PREFIX}/public", tags=["public"])
     app.include_router(staff_router, prefix=f"{API_PREFIX}/staff", tags=["staff"])
     app.include_router(roles_router, prefix=f"{API_PREFIX}/roles", tags=["roles"])
     app.include_router(permissions_router, prefix=f"{API_PREFIX}/permissions", tags=["roles"])
