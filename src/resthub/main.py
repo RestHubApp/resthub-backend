@@ -91,6 +91,7 @@ from resthub.modules.platform.adapters.persistence.sqlalchemy_telemetry_sink imp
 )
 from resthub.modules.platform.adapters.security_alert_loop import SecurityAlertLoop
 from resthub.modules.reservations.adapters.api.router import router as reservations_router
+from resthub.modules.restaurants.adapters.api.public_router import router as public_router
 from resthub.modules.restaurants.adapters.api.router import router as restaurant_router
 from resthub.wiring.customer_records import get_customer_linked_records
 from resthub.wiring.data_retention import DataRetentionLoop
@@ -400,6 +401,7 @@ def create_app() -> FastAPI:
     app.include_router(events_router, prefix=f"{API_PREFIX}/events", tags=["system"])
     app.include_router(auth_router, prefix=f"{API_PREFIX}/auth", tags=["auth"])
     app.include_router(restaurant_router, prefix=f"{API_PREFIX}/restaurant", tags=["restaurant"])
+    app.include_router(public_router, prefix=f"{API_PREFIX}/public", tags=["public"])
     app.include_router(staff_router, prefix=f"{API_PREFIX}/staff", tags=["staff"])
     app.include_router(roles_router, prefix=f"{API_PREFIX}/roles", tags=["roles"])
     app.include_router(permissions_router, prefix=f"{API_PREFIX}/permissions", tags=["roles"])

@@ -408,7 +408,8 @@ class ErrorCode(StrEnum):
     # También cuando es de otro restaurante.
     RESERVATION_NOT_FOUND = "reservation_not_found"
 
-    # Los identificadores que empiezan con `muestra` son del local de muestra.
+    # Los identificadores que empiezan con `muestra` son del local de muestra, y `app`,
+    # `admin`, `api` y `www` son direcciones del sistema.
     RESERVED_SLUG = "reserved_slug"
 
     # Ejemplo: «El restaurante … ya tiene personal registrado.»
@@ -416,6 +417,9 @@ class ErrorCode(StrEnum):
 
     # Ejemplo: «No existe el restaurante ….»
     RESTAURANT_NOT_FOUND = "restaurant_not_found"
+
+    # Ejemplo: «No existe un restaurante con esa dirección.» (subdominio de un local)
+    RESTAURANT_SLUG_NOT_FOUND = "restaurant_slug_not_found"
 
     # Ejemplo: «El rol … tiene personal asignado; cámbialo de rol antes.»
     ROLE_IN_USE = "role_in_use"
