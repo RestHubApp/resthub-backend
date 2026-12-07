@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.0](https://github.com/RestHubApp/resthub-backend/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+
+### Funcionalidades
+
+* **api:** compresión gzip, continuidad del servicio e integraciones ([#95](https://github.com/RestHubApp/resthub-backend/issues/95)) ([09d73a1](https://github.com/RestHubApp/resthub-backend/commit/09d73a1edea06fc396bc6534456ed956acdd9cbc))
+* **auth:** subdominio por local, datos públicos por slug y acceso restringido a su local ([44f18b8](https://github.com/RestHubApp/resthub-backend/commit/44f18b8ef69e625c2f88d15ac233ea62847b6178))
+* **auth:** subdominios por local (datos públicos por slug y login acotado al local) ([1632a3c](https://github.com/RestHubApp/resthub-backend/commit/1632a3c7fa2690707cf9d618611875e433a5356d))
+* **privacidad:** cifrar el correo del personal, las notas de los platos y los datos fiscales ([#80](https://github.com/RestHubApp/resthub-backend/issues/80)) ([4ce4710](https://github.com/RestHubApp/resthub-backend/commit/4ce471099fc6f7204e6470eece587c8d86145110))
+* **privacidad:** purgar los datos personales que cumplieron su plazo ([#79](https://github.com/RestHubApp/resthub-backend/issues/79)) ([22afd29](https://github.com/RestHubApp/resthub-backend/commit/22afd29ac748d9e9cf6ef57e13287026dfe3fb59))
+* **seguridad:** cookies __Host-, códigos de recuperación de 139 bits y DNI/RUC tapados en los logs ([#84](https://github.com/RestHubApp/resthub-backend/issues/84)) ([f80f8a1](https://github.com/RestHubApp/resthub-backend/commit/f80f8a1bedbc8020b438898ea054bdf5e022cc40))
+
+
+### Correcciones
+
+* arreglos de la auditoría del backend ([#91](https://github.com/RestHubApp/resthub-backend/issues/91)) ([ec6a5b1](https://github.com/RestHubApp/resthub-backend/commit/ec6a5b1e78babf7582422ee23af982aa4eee6111))
+* **ci:** avisos de seguridad en authlib, dnspython y msgpack y resumen de la huella de carbono ([#90](https://github.com/RestHubApp/resthub-backend/issues/90)) ([5a2c860](https://github.com/RestHubApp/resthub-backend/commit/5a2c860e9bdc154edfd62406d8af7e8b5b305d8e))
+* **config:** aceptar http hacia un contenedor vecino por su nombre ([#85](https://github.com/RestHubApp/resthub-backend/issues/85)) ([75faef8](https://github.com/RestHubApp/resthub-backend/commit/75faef825ff59e22f6f8b705901c903f8dd5f656))
+* **restaurants:** código propio para el local que no existe por dirección ([6d1e09b](https://github.com/RestHubApp/resthub-backend/commit/6d1e09bd90150390bd59565e2306c9ed5ad80e4b))
+
+
+### Documentación
+
+* **despliegue:** VPS con Dokploy y base en Supabase, con guía de migración ([#81](https://github.com/RestHubApp/resthub-backend/issues/81)) ([989aec3](https://github.com/RestHubApp/resthub-backend/commit/989aec33b4bc33a1aa2ebdefdfdcc60dcb5bce92))
+
 ## [0.4.0](https://github.com/RestHubApp/resthub-backend/compare/v0.3.0...v0.4.0) (2026-10-20)
 
 
