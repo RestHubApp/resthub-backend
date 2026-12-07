@@ -207,12 +207,21 @@ async def login(
     )
     try:
         result = await use_case(
-            AuthenticateUserCommand(email=str(payload.email), password=payload.password)
+            AuthenticateUserCommand(
+                email=str(payload.email),
+                password=payload.password,
+                restaurant_slug=payload.restaurant_slug,
+            )
         )
     except InvalidCredentialsError as error:
-        # No es del personal: queda probar con la administración del sistema.
+        # No es del personal: queda probar con la administración del sistema, salvo
+        # que se entre por el subdominio de un local, donde esa cuenta no tiene lugar.
         try:
-            signed_in = await platform.authenticate(email, payload.password)
+            signed_in = (
+                None
+                if payload.restaurant_slug is not None
+                else await platform.authenticate(email, payload.password)
+            )
         except TemporaryPasswordExpiredError as expired:
             await _reject_expired(remember, email)
             raise api_error(

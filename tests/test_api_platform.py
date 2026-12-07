@@ -459,6 +459,12 @@ async def test_used_email_responds_409_and_leaves_no_restaurant(
         # Reservados para el local de muestra.
         {"slug": "muestra"},
         {"slug": "muestra-0a1b2c3d"},
+        # Chocarían con los hosts del sistema (`app.`, `admin.`, `api.`, `www.`).
+        {"slug": "app"},
+        {"slug": "admin"},
+        {"slug": "api"},
+        {"slug": "www"},
+        {"slug": "ADMIN"},
         {
             "owner": {
                 "full_name": "Rosa",
