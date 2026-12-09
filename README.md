@@ -1392,10 +1392,11 @@ probar con un certificado real antes de producción.
 - Una porción lleva como máximo 100000 de un insumo (422 al guardar la receta).
   Si el descuento igual falla al servir, el pedido no queda servido y responde
   409 `consumption_rejected` en vez de un 500.
-- Una compra, una merma, un ajuste, una merma aprobada, el cierre de un conteo o
-  la recepción de una orden de compra publican el aviso SSE `stock` a todo el
-  local (uno por petición), para que la carta vuelva a calcular qué platos
-  quedan «Sin insumos». El consumo al servir ya avisa `orders`.
+- Una compra, una merma, un ajuste, una merma aprobada, el cierre de un conteo,
+  la recepción de una orden de compra, el consumo de un pedido servido o guardar
+  la receta de un plato publican el aviso SSE `stock` a todo el local (uno por
+  petición), para que la carta vuelva a calcular qué platos quedan «Sin
+  insumos» y el inventario de los demás se actualice.
 - Un consumo trae `order_id` y `order_number`, el número del día con que se
   nombra el pedido en el salón. `inventory` lo lee por SQL de la tabla `orders`
   desde su adaptador `directories`, sin importar el módulo.
@@ -1692,8 +1693,12 @@ cualquier cuenta y edita el encargado.
   mismo restaurante (404 si no); `/staff` y `/activity` filtran con
   `?role_id=`.
 - Los avisos SSE llegan a las cuentas nombradas, a todo el local (`orders`,
-  `cash`, `menu`, `stock`) o a quien tenga uno de los permisos del aviso (`insights`),
-  nunca por rol.
+  `cash`, `menu`, `stock`, `tables`, `reservations`, `customers`, `billing`,
+  `restaurant`) o a quien tenga uno de los permisos del aviso (`insights`),
+  nunca por rol. Los cinco últimos los avisa el router entero: `main.py` monta
+  cada uno con `announces(<tema>)` (`core/realtime_announcements.py`) y toda
+  operación que cambia algo (lo que no es `GET`) publica su tema si la
+  transacción se confirma; un endpoint nuevo de esos routers queda cubierto solo.
 
 ### Migraciones
 

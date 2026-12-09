@@ -32,6 +32,14 @@ from resthub.core.events_router import router as events_router
 from resthub.core.logs import configure_logging, get_logger
 from resthub.core.openapi import document_error_responses
 from resthub.core.rate_limit import RateLimitMiddleware
+from resthub.core.realtime import (
+    BILLING_TOPIC,
+    CUSTOMERS_TOPIC,
+    RESERVATIONS_TOPIC,
+    RESTAURANT_TOPIC,
+    TABLES_TOPIC,
+)
+from resthub.core.realtime_announcements import announces
 from resthub.core.realtime_broker import get_broker
 from resthub.core.request_deadline import RequestDeadlineMiddleware
 from resthub.core.request_logging import REQUEST_ID_HEADER, RequestLoggingMiddleware
@@ -400,14 +408,26 @@ def create_app() -> FastAPI:
 
     app.include_router(events_router, prefix=f"{API_PREFIX}/events", tags=["system"])
     app.include_router(auth_router, prefix=f"{API_PREFIX}/auth", tags=["auth"])
-    app.include_router(restaurant_router, prefix=f"{API_PREFIX}/restaurant", tags=["restaurant"])
+    # Estos routers avisan su tema a todo el local con cada cambio: sus casos
+    # de uso no dirigen el aviso a nadie en particular.
+    app.include_router(
+        restaurant_router,
+        prefix=f"{API_PREFIX}/restaurant",
+        tags=["restaurant"],
+        dependencies=[Depends(announces(RESTAURANT_TOPIC))],
+    )
     app.include_router(public_router, prefix=f"{API_PREFIX}/public", tags=["public"])
     app.include_router(staff_router, prefix=f"{API_PREFIX}/staff", tags=["staff"])
     app.include_router(roles_router, prefix=f"{API_PREFIX}/roles", tags=["roles"])
     app.include_router(permissions_router, prefix=f"{API_PREFIX}/permissions", tags=["roles"])
     app.include_router(activity_router, prefix=f"{API_PREFIX}/activity", tags=["activity"])
     app.include_router(menu_router, prefix=f"{API_PREFIX}/menu", tags=["menu"])
-    app.include_router(tables_router, prefix=f"{API_PREFIX}/tables", tags=["tables"])
+    app.include_router(
+        tables_router,
+        prefix=f"{API_PREFIX}/tables",
+        tags=["tables"],
+        dependencies=[Depends(announces(TABLES_TOPIC))],
+    )
     app.include_router(orders_router, prefix=f"{API_PREFIX}/orders", tags=["orders"])
     app.include_router(cash_router, prefix=f"{API_PREFIX}/cash", tags=["cash"])
     # El inventario cuelga de un solo prefijo, repartido en tres routers.
@@ -418,10 +438,23 @@ def create_app() -> FastAPI:
     ):
         app.include_router(inventory_part, prefix=f"{API_PREFIX}/inventory", tags=[tag])
     app.include_router(insights_router, prefix=f"{API_PREFIX}/insights", tags=["insights"])
-    app.include_router(billing_router, prefix=f"{API_PREFIX}/billing", tags=["billing"])
-    app.include_router(customers_router, prefix=f"{API_PREFIX}/customers", tags=["customers"])
     app.include_router(
-        reservations_router, prefix=f"{API_PREFIX}/reservations", tags=["reservations"]
+        billing_router,
+        prefix=f"{API_PREFIX}/billing",
+        tags=["billing"],
+        dependencies=[Depends(announces(BILLING_TOPIC))],
+    )
+    app.include_router(
+        customers_router,
+        prefix=f"{API_PREFIX}/customers",
+        tags=["customers"],
+        dependencies=[Depends(announces(CUSTOMERS_TOPIC))],
+    )
+    app.include_router(
+        reservations_router,
+        prefix=f"{API_PREFIX}/reservations",
+        tags=["reservations"],
+        dependencies=[Depends(announces(RESERVATIONS_TOPIC))],
     )
     app.include_router(lookup_router, prefix=f"{API_PREFIX}/lookup", tags=["lookup"])
     # La administración del sistema: otra credencial, otro alcance. Un token
