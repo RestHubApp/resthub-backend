@@ -4,8 +4,9 @@ Todo cambio de stock es un movimiento del libro, así que el aviso sale de ahí:
 el libro que reciben los casos de uso de la API publica `STOCK_TOPIC` la
 primera vez que se le agrega un movimiento. Un aviso por petición alcanza
 (una orden de compra con diez líneas no manda diez), y sale recién si la
-transacción se confirma. El consumo al servir no pasa por acá: ese ya avisa
-`orders`.
+transacción se confirma. El consumo al servir también pasa por acá
+(`wiring/kitchen_consumption`): el aviso de `orders` dice que el pedido
+cambió, no que un plato pudo quedarse sin insumos.
 """
 
 from __future__ import annotations

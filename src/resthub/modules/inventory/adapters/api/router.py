@@ -22,6 +22,8 @@ from resthub.core.errors import api_error
 from resthub.core.identity import Principal
 from resthub.core.pagination import DEFAULT_PAGE_SIZE, MAX_OFFSET, MAX_PAGE_SIZE
 from resthub.core.permissions import Permission
+from resthub.core.realtime import STOCK_TOPIC
+from resthub.core.realtime_announcements import announces
 from resthub.modules.inventory.adapters.api.dependencies import (
     DishDirectoryDep,
     IngredientRepositoryDep,
@@ -393,6 +395,9 @@ async def read_recipe(
     "/recipes/{menu_item_id}",
     response_model=RecipeResponse,
     summary="Guardar la receta completa de un plato (vacía la borra)",
+    # La receta dice qué insumos pide el plato: al cambiarla, la carta puede
+    # pasar a ofrecerlo o a marcarlo «Sin insumos», aunque no se movió stock.
+    dependencies=[Depends(announces(STOCK_TOPIC))],
 )
 async def replace_recipe(
     menu_item_id: PathId,

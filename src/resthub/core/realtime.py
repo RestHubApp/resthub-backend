@@ -26,10 +26,23 @@ DATA_ACCESS_ALERT_TOPIC = "dlp_alert"
 # llega a esa cuenta y a quien gestiona al personal, que vuelven a pedir el
 # historial de accesos.
 ACCESS_ALERT_TOPIC = "access_alert"
-# Entró o salió stock a mano (compra, merma, ajuste, conteo, orden de compra): la
-# carta vuelve a pedirse, porque un plato puede quedar o dejar de estar «Sin
-# insumos». Vive aquí y no en `inventory` porque el tema lo escucha la carta.
+# Entró o salió stock (compra, merma, ajuste, conteo, orden de compra, lo que
+# descuenta un pedido servido) o cambió la receta de un plato: la carta vuelve
+# a pedirse, porque un plato puede quedar o dejar de estar «Sin insumos». Vive
+# aquí y no en `inventory` porque el tema lo escucha la carta.
 STOCK_TOPIC = "stock"
+# Los temas de abajo los avisa el router entero (`realtime_announcements`): no
+# hay a quién dirigirlos ni un detalle que contar, solo que la lista cambió.
+# Se creó, se editó, se reordenó o se dio de baja una mesa.
+TABLES_TOPIC = "tables"
+RESERVATIONS_TOPIC = "reservations"
+# La libreta de clientes: un alta, una edición, un consentimiento o un borrado.
+CUSTOMERS_TOPIC = "customers"
+# Se emitió, se anuló o se reenvió un comprobante, o cambiaron los datos fiscales.
+BILLING_TOPIC = "billing"
+# Los ajustes del local (nombre, zona horaria, tope de descuento, agotado
+# automático): de ellos sale también qué platos ofrece la carta.
+RESTAURANT_TOPIC = "restaurant"
 
 
 @dataclass(frozen=True, slots=True)

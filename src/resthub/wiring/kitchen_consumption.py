@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from resthub.core.database import SessionDep
 from resthub.core.logs import get_logger
+from resthub.core.realtime_broker import EventPublisherDep
 from resthub.modules.inventory.adapters.persistence.sqlalchemy_repositories import (
     SqlAlchemyIngredientRepository,
     SqlAlchemyRecipeRepository,
@@ -25,6 +26,7 @@ from resthub.modules.inventory.use_cases.consume_served_order import (
     ConsumeServedOrderCommand,
     ServedDish,
 )
+from resthub.modules.inventory.use_cases.stock_events import AnnouncingStockLedger
 from resthub.modules.orders.domain.exceptions import ConsumptionRejectedError
 from resthub.modules.orders.ports.served_order_hook import ServedOrder, ServedOrderHook
 
@@ -72,11 +74,14 @@ class InventoryConsumption:
         )
 
 
-def get_inventory_consumption(session: SessionDep) -> ServedOrderHook:
+def get_inventory_consumption(session: SessionDep, events: EventPublisherDep) -> ServedOrderHook:
+    # El libro avisa `stock` si el consumo dejó movimientos: con lo servido un
+    # plato puede quedar «Sin insumos», y la carta y el inventario de los demás
+    # tienen que enterarse. El aviso de `orders` no les dice eso.
     return InventoryConsumption(
         ConsumeServedOrder(
             SqlAlchemyIngredientRepository(session),
-            SqlAlchemyStockLedgerRepository(session),
+            AnnouncingStockLedger(SqlAlchemyStockLedgerRepository(session), events),
             SqlAlchemyRecipeRepository(session),
         )
     )
